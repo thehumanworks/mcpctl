@@ -1,0 +1,92 @@
+## Download (repo + zip)
+
+* [Download mcpctl.zip](sandbox:/mnt/data/mcpctl.zip)
+
+## What this implements (per your reqs)
+
+* **Remote registry (KV):** Redis/Upstash via `py-key-value-aio` (`MCPCTL_REGISTRY_REDIS_URL`) ([GitHub][1])
+* **Discovery:** `mcpctl discover <query>` with `--mode pattern|regex|semantic` (semantic via optional extra)
+* **Per-server subcommands (dynamic):** `mcpctl <server> tools|prompts|resources ...` plus `ping`
+* **OAuth flow:** `mcpctl auth login <server>` (delegates to FastMCP OAuth client auth) ([FastMCP][2])
+* **Remote + stdio transports:** uses FastMCP client transport inference and MCPConfig single-server behavior ([FastMCP][3])
+* **Tool/prompt/resource ops:** implemented via FastMCP client APIs ([FastMCP][4])
+
+## Quickstart
+
+### 1) Install
+
+```bash
+unzip mcpctl.zip
+cd mcpctl
+pip install .
+# semantic discovery:
+pip install ".[semantic]"
+```
+
+FastMCP install refs ([FastMCP][5])
+
+### 2) Configure remote registry (Redis/Upstash)
+
+```bash
+export MCPCTL_REGISTRY_REDIS_URL="rediss://:<password>@<host>:<port>/0"
+```
+
+### 3) Add servers
+
+**Remote HTTP + OAuth**
+
+```bash
+mcpctl registry add weather --transport http --url https://weather.example.com/mcp --oauth
+mcpctl auth login weather
+```
+
+OAuth client auth refs ([FastMCP][2])
+
+**Remote HTTP + Bearer token (token stays local in env)**
+
+```bash
+export WEATHER_TOKEN="..."
+mcpctl registry add weather-secure --transport http --url https://secure.example.com/mcp --bearer-env WEATHER_TOKEN
+```
+
+Bearer token behavior refs ([FastMCP][6])
+
+**Local stdio**
+
+```bash
+mcpctl registry add local-demo --transport stdio --cmd python --cmd-arg ./server.py --env API_KEY=... --cwd .
+```
+
+STDIO transport notes refs ([FastMCP][3])
+
+## Usage cheatsheet
+
+* Registry
+
+  * `mcpctl registry list`
+  * `mcpctl registry show <server> [--json-out]`
+  * `mcpctl registry delete <server>`
+* Discovery
+
+  * `mcpctl discover forecast`
+  * `mcpctl discover "^get_.*" --mode regex`
+  * `mcpctl discover "weather for london" --mode semantic`
+* Server ops
+
+  * `mcpctl <server> ping`
+  * `mcpctl <server> tools list [--json-out]`
+  * `mcpctl <server> tools call <tool> --arg k=v ...`
+  * `mcpctl <server> tools call <tool> --json '{"k":"v"}'`
+  * `mcpctl <server> resources list|templates|read ...`
+  * `mcpctl <server> prompts list|get ...`
+
+## Extension point (if you want Workers/Firestore/etc.)
+
+* Swap `get_registry_store()` in `src/mcpctl/registry.py` to return another `AsyncKeyValue` backend (or your own implementation) ([GitHub][1])
+
+[1]: https://github.com/strawgate/py-key-value "GitHub - strawgate/py-key-value: A pluggable interface for KV Stores"
+[2]: https://gofastmcp.com/clients/auth/oauth "OAuth Authentication - FastMCP"
+[3]: https://gofastmcp.com/clients/transports "Client Transports - FastMCP"
+[4]: https://gofastmcp.com/clients/tools "Tool Operations - FastMCP"
+[5]: https://gofastmcp.com/getting-started/installation?utm_source=chatgpt.com "Installation"
+[6]: https://gofastmcp.com/clients/auth/bearer "Bearer Token Authentication - FastMCP"

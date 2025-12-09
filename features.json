@@ -1,0 +1,193 @@
+{
+  "features": [
+    {
+      "id": "arg-type-coercion",
+      "name": "Smart argument type parsing",
+      "description": "Automatically parse --arg values to appropriate types, with explicit JSON override",
+      "test_cases": [
+        {
+          "id": "ARG001",
+          "name": "Auto-parse integer",
+          "input": "--arg maxSteps=5",
+          "expected": {"maxSteps": 5},
+          "note": "Numeric string without quotes becomes int"
+        },
+        {
+          "id": "ARG002",
+          "name": "Auto-parse negative integer",
+          "input": "--arg offset=-10",
+          "expected": {"offset": -10}
+        },
+        {
+          "id": "ARG003",
+          "name": "Auto-parse float",
+          "input": "--arg rate=3.14",
+          "expected": {"rate": 3.14}
+        },
+        {
+          "id": "ARG004",
+          "name": "Auto-parse boolean true",
+          "input": "--arg enabled=true",
+          "expected": {"enabled": true}
+        },
+        {
+          "id": "ARG005",
+          "name": "Auto-parse boolean false",
+          "input": "--arg disabled=false",
+          "expected": {"disabled": false}
+        },
+        {
+          "id": "ARG006",
+          "name": "Auto-parse null",
+          "input": "--arg value=null",
+          "expected": {"value": null}
+        },
+        {
+          "id": "ARG007",
+          "name": "Plain string stays string",
+          "input": "--arg name=hello",
+          "expected": {"name": "hello"}
+        },
+        {
+          "id": "ARG008",
+          "name": "String with spaces",
+          "input": "--arg task=go to google",
+          "expected": {"task": "go to google"}
+        },
+        {
+          "id": "ARG009",
+          "name": "Explicit JSON object with :=",
+          "input": "--arg config:={\"timeout\": 30}",
+          "expected": {"config": {"timeout": 30}}
+        },
+        {
+          "id": "ARG010",
+          "name": "Explicit JSON array with :=",
+          "input": "--arg tags:=[\"a\", \"b\"]",
+          "expected": {"tags": ["a", "b"]}
+        },
+        {
+          "id": "ARG011",
+          "name": "Force string with :=",
+          "input": "--arg port:=\"5\"",
+          "expected": {"port": "5"},
+          "note": "Use := with quoted string to force string type"
+        },
+        {
+          "id": "ARG012",
+          "name": "String that looks like number stays string (has leading zero)",
+          "input": "--arg zipcode=01234",
+          "expected": {"zipcode": "01234"},
+          "note": "Leading zero indicates string, not octal"
+        },
+        {
+          "id": "ARG013",
+          "name": "Empty string",
+          "input": "--arg empty=",
+          "expected": {"empty": ""}
+        },
+        {
+          "id": "ARG014",
+          "name": "URL stays string",
+          "input": "--arg url=https://example.com",
+          "expected": {"url": "https://example.com"}
+        },
+        {
+          "id": "ARG015",
+          "name": "Multiple args mixed types",
+          "input": "--arg task=search --arg count=10 --arg verbose=true",
+          "expected": {"task": "search", "count": 10, "verbose": true}
+        },
+        {
+          "id": "ARG016",
+          "name": "Invalid JSON with := raises error",
+          "input": "--arg bad:={not valid json}",
+          "expected": {"error": true, "message_contains": "Invalid JSON"}
+        }
+      ]
+    },
+    {
+      "id": "tools-describe-single",
+      "name": "View single tool schema",
+      "description": "Display detailed schema information for a single tool by name",
+      "test_cases": [
+        {
+          "id": "TC001",
+          "name": "Show single tool details in human-readable format",
+          "command": "mcpctl tools <server> <tool_name>",
+          "expected": {
+            "exit_code": 0,
+            "output_contains": ["name", "description", "inputSchema"],
+            "output_format": "table_or_panel"
+          }
+        },
+        {
+          "id": "TC002",
+          "name": "Show single tool details as JSON",
+          "command": "mcpctl tools --json-out <server> <tool_name>",
+          "expected": {
+            "exit_code": 0,
+            "output_is_valid_json": true,
+            "json_has_keys": ["name", "description", "inputSchema"]
+          }
+        },
+        {
+          "id": "TC003",
+          "name": "Error when tool name not found",
+          "command": "mcpctl tools <server> nonexistent_tool",
+          "expected": {
+            "exit_code": 1,
+            "stderr_contains": "not found"
+          }
+        },
+        {
+          "id": "TC004",
+          "name": "Show outputSchema when present",
+          "command": "mcpctl tools <server> <tool_with_output_schema>",
+          "expected": {
+            "exit_code": 0,
+            "output_contains": ["outputSchema"]
+          }
+        },
+        {
+          "id": "TC005",
+          "name": "Show required parameters clearly",
+          "command": "mcpctl tools <server> <tool_name>",
+          "expected": {
+            "exit_code": 0,
+            "output_contains": ["required"]
+          }
+        },
+        {
+          "id": "TC006",
+          "name": "Show parameter types and descriptions",
+          "command": "mcpctl tools <server> <tool_name>",
+          "expected": {
+            "exit_code": 0,
+            "output_contains": ["type", "description"]
+          }
+        },
+        {
+          "id": "TC007",
+          "name": "Handle type as list (e.g., ['string', 'null'])",
+          "command": "mcpctl tools <server> <tool_with_list_type>",
+          "expected": {
+            "exit_code": 0,
+            "output_contains": ["string | null"],
+            "note": "Type list should be joined with ' | '"
+          }
+        },
+        {
+          "id": "TC008",
+          "name": "Handle anyOf type unions",
+          "command": "mcpctl tools <server> <tool_with_anyOf>",
+          "expected": {
+            "exit_code": 0,
+            "output_contains": ["|"],
+            "note": "anyOf types should be joined with ' | '"
+          }
+        }
+      ]
+    }
+  ]
+}
